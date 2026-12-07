@@ -216,31 +216,12 @@ the catalog keywords of Gladys 5.3).
 
 ## Release and commit convention
 
-Releases are automatic. Every push to `main` runs the Release workflow:
+Every merge on `main` runs the CI, then computes the version from the [Conventional Commits](https://www.conventionalcommits.org/) since the last tag: `feat` → minor, `fix` / `perf` → patch, `!` or `BREAKING CHANGE` → major (a minor below 1.0.0); `docs`, `chore`, `ci`, `test`, `style`, `refactor`, `build` alone publish nothing. The changelog section is generated, the tag pushed, the multi-architecture image built, then `main` receives the release commit, the GitHub Release is created and a last job checks the public image, the store validator and the topic.
 
-```mermaid
-flowchart LR
-  P[push to main] --> C[CI: format, lint, tests, store checks, docker build]
-  C --> V{commits since the last tag}
-  V -- "docs, chore, ci, test, refactor, build only" --> N[no release]
-  V -- "feat / fix / perf / breaking" --> B[build and push the image X.Y.Z + latest]
-  B --> K[verify: anonymous pull amd64 + arm64, store validator, topic]
-  K --> R["commit chore(release): X.Y.Z + tag vX.Y.Z (atomic push)"]
-  R --> GR[GitHub Release = CHANGELOG section]
-```
-
-- Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/), in English, written
-  for the user: they become the changelog lines. `feat` → minor, `fix` / `perf` → patch, `!` or `BREAKING
-CHANGE:` → major (minor below 1.0.0).
-- `CHANGELOG.md` is generated at the release: never edit it by hand.
-- The image is published and checked **before** the manifest on `main` announces the new version.
-- Manual run (Actions → Release → Run workflow): `release-as` forces a version, `dry-run` only shows the version
-  and the notes.
-- **Protected branch**: rulesets require a pull request on `main` and lock the `v*` tags; only the maintainer and
-  deploy keys get through. The release pushes with the deploy key of the `release` environment (secret
-  `RELEASE_DEPLOY_KEY`, `main` only): a run from another branch never gets it. `build.yml` and
-  `github-release.yml` do not start on a tag: the release calls them, or run them by hand (Actions → Run workflow,
-  with `version` for the image) to finish a release.
+- The pull request title becomes the squash commit, then the changelog line: write it in English, for the user (`pr-title.yml` checks it). Never edit `CHANGELOG.md` by hand.
+- 1.0.0 is a decision: Actions → Release → Run workflow with `release-as: 1.0.0`. `dry-run` shows the version and the notes without publishing.
+- **Protected branch**: rulesets require a pull request on `main` and lock the `v*` tags; only the maintainer and deploy keys get through. The release pushes with the deploy key of the `release` environment (secret `RELEASE_DEPLOY_KEY`, `main` only): a run from another branch never gets it. `build.yml` and `github-release.yml` do not start on a tag: the release calls them, or run them by hand (Actions → Run workflow, with `version` for the image) to finish a release.
+- After the first release, make the `ghcr.io` package public (Package settings → Change visibility), or Gladys cannot pull it.
 
 ## Troubleshooting
 

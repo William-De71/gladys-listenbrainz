@@ -1,14 +1,16 @@
-# Dependabot: update pull requests, checked by the CI like any other. Their
-# titles (`chore(deps): …`) release nothing on their own; an SDK update that
-# matters to users is released with the next `feat` or `fix`.
+# -----------------------------------------------------------------------------
+# Dependabot: update pull requests, checked by the CI like any other.
 #
-# npm weekly on Monday morning, Actions monthly (on the 1st): one PR for the
-# version updates, one for the security fixes, and only npm versions released
-# at least 7 days ago.
+#   - npm, weekly on Monday morning: every version update in one PR (the
+#     Gladys SDK included), every security fix in another, and only
+#     versions released at least 7 days ago;
+#   - GitHub Actions, monthly (on the 1st), in one PR.
 #
 # The Docker base image is left out on purpose: `node:24-alpine` is a moving
-# tag, pulled fresh by every release build, and moving to the next Node major
-# is a deliberate change (Dockerfile, CI matrix and `engines` together).
+# tag, pulled fresh by every release build (latest Node 24 and Alpine patches),
+# and moving to the next Node major is a deliberate change (Dockerfile, CI
+# matrix and `engines` together).
+# -----------------------------------------------------------------------------
 version: 2
 updates:
   - package-ecosystem: npm
@@ -18,9 +20,6 @@ updates:
       day: monday
       time: '06:00'
       timezone: Europe/Paris
-    commit-message:
-      prefix: chore
-      include: scope
     cooldown:
       default-days: 7
     groups:
@@ -40,5 +39,3 @@ updates:
     groups:
       actions:
         patterns: ['*']
-    commit-message:
-      prefix: ci

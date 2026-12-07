@@ -1,14 +1,12 @@
 # -----------------------------------------------------------------------------
-# Publish the GitHub Release of every `vX.Y.Z` tag that has none yet.
+# Publish the GitHub Release of every `vX.Y.Z` tag that has none yet, with the
+# version's section of CHANGELOG.md as notes. The Gladys Supervision page links
+# the installed version to the repository's releases.
 #
-# The Gladys Supervision page links the installed version to the repository
-# releases: a tag without a Release shows an empty page there.
-#
-# Triggers: called by the Release workflow once the release commit and its tag
-# are pushed; a manual run (back-fill). No `push: tags` trigger: the release
-# tag is pushed with a deploy key and would start a second, racing run.
-# Idempotent: it only creates the missing Releases, oldest first. The notes
-# are the version's section of CHANGELOG.md, read from the tag itself.
+# Triggers: called by the Release workflow once the image exists; a manual run
+# (back-fill, e.g. after finishing a release by hand). Idempotent, oldest
+# first. No `push: tags` trigger: the release tag is pushed with a deploy key
+# and would start a second, racing run.
 # -----------------------------------------------------------------------------
 name: GitHub releases
 
@@ -46,11 +44,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git fetch --tags --force
-          existing="$(gh api --paginate "repos/${GH_REPO}/releases" --jq '.[].tag_name')"
+          existing="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
           tags="$(git tag --list --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
           latest="$(tail -n1 <<<"$tags")"
-
           for tag in $tags; do
             if grep -qxF "$tag" <<<"$existing"; then
               continue
@@ -58,12 +54,11 @@ jobs:
             notes="${RUNNER_TEMP}/notes-${tag}.md"
             : >"$notes"
             if git cat-file -e "${tag}:CHANGELOG.md" 2>/dev/null; then
-              git show "${tag}:CHANGELOG.md" |
-                node .github/scripts/release.mjs notes "${tag#v}" >"$notes"
+              git show "${tag}:CHANGELOG.md" | node .github/scripts/release.mjs notes "${tag#v}" >"$notes"
             fi
             is_latest=false
             if [ "$tag" = "$latest" ]; then is_latest=true; fi
-            if [ -n "$(tr -d '[:space:]' <"$notes")" ]; then
+            if [ -s "$notes" ]; then
               gh release create "$tag" --verify-tag --title "$tag" --notes-file "$notes" --latest="$is_latest"
             else
               gh release create "$tag" --verify-tag --title "$tag" --generate-notes --latest="$is_latest"

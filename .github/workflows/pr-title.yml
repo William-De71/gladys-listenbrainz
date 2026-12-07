@@ -1,36 +1,39 @@
 # -----------------------------------------------------------------------------
-# The pull request title becomes the commit of the squash merge, hence the
-# changelog line users read and the version bump (see release.yml). It must
-# follow Conventional Commits, in English, oriented towards the user:
-#
-#   feat(widgets): show the album of the track playing now
-#   fix: keep the scrobble counter after a restart
-#
-# No third-party action: a shell check on the title, read from the event.
+# Pull request title = the squash commit = the version bump and the changelog
+# line users read. It must be a Conventional Commit, in English, describing the
+# change for the user: "feat(widgets): add a power chart to the energy widget",
+# not "wip". The rules live in .github/scripts/release.mjs (check-title) and
+# are tested in test/release.test.js.
 # -----------------------------------------------------------------------------
 name: PR title
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, synchronize, reopened]
 
 permissions: {}
 
 jobs:
-  conventional-title:
+  title:
+    # Dependabot writes its own titles (build(deps): ...), never read by users.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          # Never the runner's cached Node: it can predate a security release.
+          check-latest: true
+
       - name: Check the title
         env:
-          TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          types='feat|fix|perf|docs|chore|ci|test|style|refactor|build|revert'
-          if ! grep -qE "^(${types})(\([a-z0-9._-]+\))?!?: .{10,}$" <<<"$TITLE"; then
-            echo "::error::\"${TITLE}\" is not a Conventional Commits title: <type>(<scope>)?: <description of 10 characters or more>, type among ${types//|/, }."
-            exit 1
-          fi
-          if grep -qiE '[àâäçéèêëîïôöùûüÿœæ]' <<<"$TITLE"; then
-            echo "::error::Write the title in English: it becomes the changelog line."
-            exit 1
-          fi
-          echo "OK: ${TITLE}"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node .github/scripts/release.mjs check-title "$PR_TITLE"

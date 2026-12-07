@@ -1,8 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Gladys community forum (French)
-    url: https://community.gladysassistant.com/t/integration-externe-last-fm-vos-ecoutes-musicales-dans-gladys/11035
-    about: Questions and feedback, in the thread of the integration.
+  - name: Forum thread (French and English)
+    url: https://community.gladysassistant.com/c/development/33
+    about: Questions, setup help and feedback (Development category of the forum).
   - name: Security problem
     url: https://github.com/William-De71/gladys-listenbrainz/security/advisories/new
-    about: Report it privately, never in a public issue.
+    about: Report a vulnerability privately, never in a public issue.

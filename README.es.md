@@ -217,31 +217,12 @@ musical y palabras clave del catálogo de Gladys 5.3).
 
 ## Release y convención de commits
 
-Las releases son automáticas. Cada push a `main` lanza el workflow Release:
+Cada fusión en `main` lanza la CI y luego calcula la versión a partir de los [Conventional Commits](https://www.conventionalcommits.org/es/) desde el último tag: `feat` → minor, `fix` / `perf` → patch, `!` o `BREAKING CHANGE` → major (un minor por debajo de 1.0.0); `docs`, `chore`, `ci`, `test`, `style`, `refactor`, `build` solos no publican nada. Se genera la sección del changelog, se hace push del tag, se construye la imagen multiarquitectura, luego `main` recibe el commit de release, se crea la GitHub Release y un último job comprueba la imagen pública, el validador de la tienda y el topic.
 
-```mermaid
-flowchart LR
-  P[push a main] --> C[CI: formato, lint, pruebas, controles de la tienda, build docker]
-  C --> V{commits desde el último tag}
-  V -- "solo docs, chore, ci, test, refactor, build" --> N[sin release]
-  V -- "feat / fix / perf / breaking" --> B[build y push de la imagen X.Y.Z + latest]
-  B --> K[verificación: pull anónimo amd64 + arm64, validador de la tienda, topic]
-  K --> R["commit chore(release): X.Y.Z + tag vX.Y.Z (push atómico)"]
-  R --> GR[GitHub Release = sección del CHANGELOG]
-```
-
-- Los commits y títulos de PR siguen [Conventional Commits](https://www.conventionalcommits.org/es/), en inglés,
-  escritos para el usuario: se convierten en las líneas del changelog. `feat` → minor, `fix` / `perf` → patch, `!` o
-  `BREAKING CHANGE:` → major (minor por debajo de 1.0.0).
-- `CHANGELOG.md` se genera en la release: nunca editarlo a mano.
-- La imagen se publica y se verifica **antes** de que el manifiesto en `main` anuncie la nueva versión.
-- Ejecución manual (Actions → Release → Run workflow): `release-as` fuerza una versión, `dry-run` solo muestra la
-  versión y las notas.
-- **Rama protegida**: los rulesets exigen una pull request en `main` y bloquean los tags `v*`; solo pasan el
-  mantenedor y las deploy keys. La release hace push con la deploy key del entorno `release` (secreto
-  `RELEASE_DEPLOY_KEY`, solo `main`): una ejecución desde otra rama nunca la obtiene. `build.yml` y
-  `github-release.yml` no arrancan con un tag: la release los llama, o lánzalos a mano (Actions → Run workflow, con
-  `version` para la imagen) para terminar una release.
+- El título de la pull request se convierte en el commit squash y luego en la línea del changelog: escríbelo en inglés, para el usuario (`pr-title.yml` lo comprueba). Nunca edites `CHANGELOG.md` a mano.
+- 1.0.0 es una decisión: Actions → Release → Run workflow con `release-as: 1.0.0`. `dry-run` muestra la versión y las notas sin publicar nada.
+- **Rama protegida**: los rulesets exigen una pull request en `main` y bloquean los tags `v*`; solo pasan el mantenedor y las deploy keys. La release hace push con la deploy key del entorno `release` (secreto `RELEASE_DEPLOY_KEY`, solo `main`): una ejecución desde otra rama nunca la obtiene. `build.yml` y `github-release.yml` no arrancan con un tag: la release los llama, o lánzalos a mano (Actions → Run workflow, con `version` para la imagen) para terminar una release.
+- Tras la primera release, haz público el paquete `ghcr.io` (Package settings → Change visibility), si no Gladys no puede descargarlo.
 
 ## Solución de problemas
 

@@ -1,266 +1,418 @@
+// -----------------------------------------------------------------------------
+// Release helpers (.github/scripts/release.mjs): version computation, the
+// generated changelog, the version files and the pull request titles. The
+// release commit is pushed straight to the default branch, so what the script
+// writes must pass the same Prettier check as any pull request.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
-
 import {
-  parseCommit,
-  latestTag,
-  bumpLevel,
-  nextVersion,
-  groupCommits,
-  addRelease,
-  releaseNotes,
+  bumpLock,
+  bumpVersion,
   bumpManifest,
   bumpPackage,
-  bumpLock,
-  SILENT_TYPES,
+  nextVersion,
+  parseCommit,
+  releaseNotes,
+  renderSection,
+  titleProblems,
+  updateChangelog,
 } from '../.github/scripts/release.mjs';
 
 const REPO = 'https://github.com/William-De71/gladys-listenbrainz';
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const path = (file) => fileURLToPath(new URL(`../${file}`, import.meta.url));
+const changelogPath = path('CHANGELOG.md');
+// A history written before the automatic releases (older heading format).
+const HISTORY = [
+  '# Changelog',
+  '',
+  'Every version of the integration and what changed for its users.',
+  '',
+  '## 1.0.0 (2026-10-10)',
+  '',
+  '### Features',
+  '',
+  '- add the first version of the integration ([9a9b02d](https://github.com/William-De71/gladys-listenbrainz/commit/9a9b02d18d4a43fd74c17b243c9235c6abdf9e40))',
+  '',
+].join('\n');
 
 let counter = 0;
-const commit = (subject, body = '') => {
+/** A parsed commit; the hash is unique per call. */
+function commit(subject, body = '') {
   counter += 1;
-  return parseCommit({
-    hash: `${String(counter).padStart(7, 'a')}${'0'.repeat(33)}`,
-    subject,
-    body,
+  const hash = counter.toString(16).padStart(7, '0').repeat(6).slice(0, 40);
+  return parseCommit({ hash, subject, body });
+}
+
+async function assertPrettierClean(text, filepath) {
+  const options = { ...(await prettier.resolveConfig(filepath)), filepath };
+  assert.equal(await prettier.format(text, options), text, `${filepath} would fail format:check`);
+}
+
+// --- Versions ----------------------------------------------------------------
+
+test('no tag yet: the current version (0.1.0) is released as is', () => {
+  assert.deepEqual(nextVersion('0.1.0', [commit('feat: anything')], { hasTag: false }), {
+    release: true,
+    version: '0.1.0',
+    bump: null,
   });
-};
+});
 
-const changelog = (text, commits, version, previousTag = 'v1.0.0') =>
-  addRelease(text, {
-    version,
-    date: '2026-10-12',
-    groups: groupCommits(commits, REPO),
-    repoUrl: REPO,
-    previousTag,
+test('no tag but the image of the current version exists: it is the base, never republished', () => {
+  const opts = { hasTag: false, published: true };
+  assert.deepEqual(nextVersion('1.0.0', [commit('docs: explain the badge')], opts), {
+    release: false,
+    version: '1.0.0',
+    bump: null,
   });
-
-const formatted = (text) => prettier.format(text, { parser: 'markdown', proseWrap: 'preserve' });
-
-test('parses conventional commits, scopes, breaking marks and pull requests', () => {
-  const parsed = commit('feat(widgets)!: show the album cover (#12)');
-  assert.equal(parsed.type, 'feat');
-  assert.equal(parsed.scope, 'widgets');
-  assert.equal(parsed.description, 'show the album cover');
-  assert.equal(parsed.pr, 12);
-  assert.equal(parsed.breaking, true);
-  const footer = commit(
-    'fix: read the profiles',
-    'Details.\n\nBREAKING CHANGE: the poll interval is now in minutes',
+  assert.equal(
+    nextVersion('1.0.0', [commit('feat: add a language setting')], opts).version,
+    '1.1.0',
   );
-  assert.equal(footer.breaking, true);
-  assert.equal(footer.breakingNote, 'the poll interval is now in minutes');
-  assert.equal(commit('Merge branch main').type, null);
+  assert.throws(() => nextVersion('1.0.0', [], { ...opts, releaseAs: '1.0.0' }), /greater/);
 });
 
-test('picks the latest tag, with or without the v prefix', () => {
-  assert.deepEqual(latestTag(['v1.0.0', 'v1.2.0', 'v1.10.0', 'beta']), {
-    tag: 'v1.10.0',
-    version: '1.10.0',
+test('from a v1.0.0 tag', () => {
+  const opts = { hasTag: true };
+  assert.equal(nextVersion('1.0.0', [commit('fix: keep the badge')], opts).version, '1.0.1');
+  assert.equal(
+    nextVersion('1.0.0', [commit('feat: add a language setting')], opts).version,
+    '1.1.0',
+  );
+  assert.deepEqual(
+    nextVersion('1.0.0', [commit('ci: release automatically')], opts).release,
+    false,
+  );
+});
+
+test('feat -> minor, fix and perf -> patch', () => {
+  const opts = { hasTag: true };
+  assert.equal(nextVersion('0.1.0', [commit('feat: add a widget for X')], opts).version, '0.2.0');
+  assert.equal(nextVersion('0.1.0', [commit('fix: keep the LAN address')], opts).version, '0.1.1');
+  assert.equal(
+    nextVersion('0.1.0', [commit('perf(lan): poll in parallel')], opts).version,
+    '0.1.1',
+  );
+  assert.equal(
+    nextVersion('0.1.0', [commit('fix: a'), commit('feat: b'), commit('fix: c')], opts).version,
+    '0.2.0',
+  );
+});
+
+test('a breaking change is a minor below 1.0.0, a major from 1.0.0', () => {
+  const opts = { hasTag: true };
+  const bang = commit('feat!: rename the scene trigger keys');
+  const footer = commit('fix: new cloud session format', 'BREAKING CHANGE: reconnect the account.');
+  assert.equal(nextVersion('0.4.2', [bang], opts).version, '0.5.0');
+  assert.equal(nextVersion('0.4.2', [footer], opts).version, '0.5.0');
+  assert.equal(nextVersion('1.4.2', [bang], opts).version, '2.0.0');
+  assert.equal(nextVersion('1.4.2', [footer], opts).version, '2.0.0');
+});
+
+test('docs, chore, ci, test, style, refactor or build alone release nothing', () => {
+  const commits = ['docs', 'chore', 'ci', 'test', 'style', 'refactor', 'build'].map((type) =>
+    commit(`${type}: something long enough`),
+  );
+  commits.push(commit('chore(release): 0.2.0'), commit('Merge branch main'));
+  assert.deepEqual(nextVersion('0.2.0', commits, { hasTag: true }), {
+    release: false,
+    version: '0.2.0',
+    bump: null,
   });
-  assert.deepEqual(latestTag(['1.0.0', '0.9.0']), { tag: '1.0.0', version: '1.0.0' });
-  assert.equal(latestTag([]), null);
 });
 
-test('computes the version from each type of commit', () => {
-  assert.equal(nextVersion('1.0.0', [commit('feat: add a widget')]), '1.1.0');
-  assert.equal(nextVersion('1.0.0', [commit('fix: read the counter')]), '1.0.1');
-  assert.equal(nextVersion('1.0.0', [commit('perf: fewer calls')]), '1.0.1');
-  assert.equal(nextVersion('1.0.0', [commit('fix: x'), commit('feat: y')]), '1.1.0');
-  for (const type of SILENT_TYPES) {
-    assert.equal(nextVersion('1.0.0', [commit(`${type}: something long enough`)]), null, type);
-  }
-  assert.equal(nextVersion('1.0.0', [commit('Update README.md')]), null);
-});
-
-test('a breaking change is a major from 1.0.0, a minor below', () => {
-  assert.equal(nextVersion('1.4.2', [commit('feat!: new device ids')]), '2.0.0');
-  assert.equal(nextVersion('0.4.2', [commit('feat!: new device ids')]), '0.5.0');
-  assert.equal(nextVersion('0.4.2', [commit('fix: x', 'BREAKING CHANGE: y')]), '0.5.0');
-  assert.equal(nextVersion('1.0.0', [commit('refactor!: drop a setting')]), '2.0.0');
-});
-
-test('release-as forces a version above the current one', () => {
-  assert.equal(nextVersion('0.9.3', [], { releaseAs: '1.0.0' }), '1.0.0');
-  assert.equal(nextVersion('0.9.3', [commit('docs: x')], { releaseAs: '1.0.0' }), '1.0.0');
-  assert.throws(() => nextVersion('1.0.0', [], { releaseAs: '1.0.0' }), /above/);
-  assert.throws(() => nextVersion('1.0.0', [], { releaseAs: 'v2' }), /x\.y\.z/);
-});
-
-test('a revert inside the range cancels its commit', () => {
-  const feat = commit('feat: add a widget');
-  const revert = parseCommit({
-    hash: 'f'.repeat(40),
-    subject: 'Revert "feat: add a widget"',
-    body: `This reverts commit ${feat.hash}.`,
+test('release-as forces the version, 1.0.0 included, never backwards', () => {
+  assert.deepEqual(nextVersion('0.9.3', [], { hasTag: true, releaseAs: '1.0.0' }), {
+    release: true,
+    version: '1.0.0',
+    bump: 'release-as',
   });
-  assert.equal(bumpLevel([feat, revert]), null);
-  assert.equal(groupCommits([feat, revert], REPO).size, 0);
-  // Reverting an already released feature removes it.
-  const lone = parseCommit({
-    hash: 'e'.repeat(40),
-    subject: 'Revert "feat(widgets): add a widget"',
-    body: 'This reverts commit 1234567.',
-  });
-  assert.equal(nextVersion('1.1.0', [lone]), '1.1.1');
-  assert.deepEqual([...groupCommits([lone], REPO).keys()], ['Removed']);
+  assert.throws(() => nextVersion('0.9.3', [], { hasTag: true, releaseAs: '0.9.3' }), /greater/);
+  assert.throws(() => nextVersion('0.9.3', [], { hasTag: true, releaseAs: 'v1' }), /x\.y\.z/);
 });
 
-test('groups the lines by section, breaking changes first, silent types out', () => {
-  const groups = groupCommits(
+test('a reverted feature does not bump the version', () => {
+  const feature = commit('feat: add an experimental mode');
+  const revert = commit(
+    'revert: feat: add an experimental mode',
+    `This reverts commit ${feature.hash}.`,
+  );
+  assert.equal(
+    nextVersion('0.3.0', [feature, revert, commit('fix: typo in a log')], { hasTag: true }).version,
+    '0.3.1',
+  );
+});
+
+test('package.json, package-lock.json and the manifest always move together', async () => {
+  const [pkg, lock, manifest] = await Promise.all(
+    ['package.json', 'package-lock.json', 'gladys-assistant-integration.json'].map((file) =>
+      readFile(path(file), 'utf8'),
+    ),
+  );
+  const version = bumpVersion(JSON.parse(pkg).version, 'minor');
+  const image = `ghcr.io/william-de71/gladys-listenbrainz:${version}`;
+  const bumped = {
+    pkg: bumpPackage(pkg, version),
+    lock: bumpLock(lock, version),
+    manifest: bumpManifest(manifest, version, image),
+  };
+  assert.equal(JSON.parse(bumped.pkg).version, version);
+  assert.equal(JSON.parse(bumped.lock).version, version);
+  assert.equal(JSON.parse(bumped.lock).packages[''].version, version);
+  assert.equal(JSON.parse(bumped.manifest).version, version);
+  assert.equal(JSON.parse(bumped.manifest).docker_image, image);
+  // Only the version lines changed.
+  const changed = (before, after) =>
+    after.split('\n').filter((line, i) => line !== before.split('\n')[i]).length;
+  assert.equal(changed(pkg, bumped.pkg), 1);
+  assert.equal(changed(lock, bumped.lock), 2);
+  assert.equal(changed(manifest, bumped.manifest), 2);
+  await assertPrettierClean(bumped.pkg, path('package.json'));
+  await assertPrettierClean(bumped.manifest, path('gladys-assistant-integration.json'));
+});
+
+// --- Changelog ---------------------------------------------------------------
+
+test('sections come in Keep a Changelog order, with PR and commit links', () => {
+  const fix = commit('fix(lan): retry a reset connection (#12)');
+  const feat = commit('feat: add the RF remote widget (#11)');
+  const perf = commit('perf: poll four devices at a time');
+  const security = commit('fix(deps): update undici for CVE-2026-0001 (#14)');
+  const removed = commit('feat: remove the legacy password field');
+  const body = renderSection([fix, feat, perf, security, removed], REPO);
+  assert.equal(
+    body,
     [
-      commit('fix(widgets): keep the cover (#3)'),
-      commit('feat: German and Spanish'),
-      commit('perf: one call less'),
-      commit('feat: remove the old setting'),
-      commit('fix(security): validate the image keys'),
-      commit('feat(device)!: rename the features', 'BREAKING CHANGE: recreate the devices'),
-      commit('docs: typo'),
-      commit('chore: deps'),
-      commit('ci: cache'),
-      commit('test: more'),
-      commit('style: format'),
-      commit('build: docker'),
+      '### Added',
+      '',
+      `- add the RF remote widget ([#11](${REPO}/pull/11), [${feat.hash.slice(0, 7)}](${REPO}/commit/${feat.hash}))`,
+      '',
+      '### Changed',
+      '',
+      `- poll four devices at a time ([${perf.hash.slice(0, 7)}](${REPO}/commit/${perf.hash}))`,
+      '',
+      '### Removed',
+      '',
+      `- remove the legacy password field ([${removed.hash.slice(0, 7)}](${REPO}/commit/${removed.hash}))`,
+      '',
+      '### Fixed',
+      '',
+      `- **lan:** retry a reset connection ([#12](${REPO}/pull/12), [${fix.hash.slice(0, 7)}](${REPO}/commit/${fix.hash}))`,
+      '',
+      '### Security',
+      '',
+      `- **deps:** update undici for CVE-2026-0001 ([#14](${REPO}/pull/14), [${security.hash.slice(0, 7)}](${REPO}/commit/${security.hash}))`,
+    ].join('\n'),
+  );
+});
+
+test('breaking changes open the section, with the footer text', () => {
+  const body = renderSection(
+    [
+      commit('feat!: rename the scene trigger keys'),
+      commit(
+        'refactor: new session storage',
+        'BREAKING CHANGE: click Connect again after the update.',
+      ),
     ],
     REPO,
   );
-  assert.deepEqual(
-    [...groups.keys()],
-    ['Breaking changes', 'Added', 'Changed', 'Removed', 'Fixed', 'Security'],
-  );
-  assert.match(groups.get('Breaking changes')[0], /^- \*\*device:\*\* recreate the devices \(/);
   assert.match(
-    groups.get('Fixed')[0],
-    /^- \*\*widgets:\*\* keep the cover \(\[#3\]\(https:\/\/github\.com\/William-De71\/gladys-listenbrainz\/pull\/3\), \[\w{7}\]\(https:\/\/github\.com\/William-De71\/gladys-listenbrainz\/commit\/\w{40}\)\)$/,
+    body,
+    /^### Breaking changes\n\n- rename the scene trigger keys\n- click Connect again after the update\.\n\n### Added/,
   );
-  assert.match(groups.get('Security')[0], /^- validate the image keys/);
-  assert.equal(groups.get('Removed').length, 1);
+  assert.doesNotMatch(
+    body,
+    /new session storage \(/,
+    'a breaking refactor only shows in the block',
+  );
 });
 
-test('adds the section on top of the existing history, with its comparison link', async () => {
-  // The real file, whatever the releases already in it (header, links).
-  const history = read('../CHANGELOG.md');
-  const sections = history
-    .slice(history.indexOf('\n## ') + 1)
-    .replace(/\n\[[^\]]+\]: [\s\S]*$/, '');
-  const result = changelog(history, [commit('feat: German and Spanish (#4)')], '9.0.0', 'v8.9.9');
-  assert.ok(result.startsWith('# Changelog\n'));
-  assert.equal(result.match(/^# Changelog$/gm).length, 1);
-  assert.ok(result.includes(sections.trim()), 'the existing history is kept as is');
-  assert.ok(result.indexOf('## [9.0.0] - 2026-10-12') < result.indexOf(sections.trim()));
+test('excluded types, duplicates and reverted pairs leave no line', () => {
+  const feature = commit('feat: add a flaky mode');
+  const body = renderSection(
+    [
+      commit('docs: explain the DIY mode'),
+      commit('chore(release): 0.1.0'),
+      commit('ci: pin the actions'),
+      commit('test: cover the RF bridge'),
+      commit('style: format'),
+      commit('build: bump the base image'),
+      commit('fix: keep the IP after a failed scan'),
+      commit('fix: keep the IP after a failed scan'),
+      feature,
+      commit(`Revert "feat: add a flaky mode"`, `This reverts commit ${feature.hash}.`),
+    ],
+    REPO,
+  );
+  assert.equal(body.match(/^- /gm).length, 1);
+  assert.match(body, /^### Fixed\n\n- keep the IP after a failed scan/);
+});
+
+test('the 1.0.0 history is kept as is, the new section goes on top, idempotent', async () => {
+  const text = HISTORY;
+  const commits = [
+    commit('feat(i18n): translate the integration into German and Spanish (#3)'),
+    commit('fix(devices): give the fuel range its distance icon'),
+  ];
+  const release = {
+    version: '1.1.0',
+    previous: '1.0.0',
+    date: '2026-10-20',
+    commits,
+    repoUrl: REPO,
+  };
+  const once = updateChangelog(text, release);
+  assert.ok(once.startsWith(text.slice(0, text.indexOf('## 1.0.0'))), 'header kept');
+  assert.ok(once.includes(text.slice(text.indexOf('## 1.0.0')).trim()), '1.0.0 kept as is');
+  assert.ok(once.indexOf('## [1.1.0] - 2026-10-20') < once.indexOf('## 1.0.0'));
+  assert.ok(once.endsWith(`[1.1.0]: ${REPO}/compare/v1.0.0...v1.1.0\n`));
+  assert.equal(updateChangelog(once, release), once, 'twice = once');
+  assert.equal(updateChangelog(once, { ...release, date: '2026-10-21' }), once);
+  assert.throws(
+    () => updateChangelog(once, { ...release, commits: [commit('feat: something different')] }),
+    /different 1\.1\.0 section/,
+  );
+  await assertPrettierClean(once, changelogPath);
+  assert.match(releaseNotes(once, '1.1.0'), /^### Added\n\n- \*\*i18n:\*\* translate/);
+});
+
+test('the next release adds its link above the previous one', async () => {
+  const first = updateChangelog(HISTORY, {
+    version: '1.1.0',
+    previous: '1.0.0',
+    date: '2026-10-20',
+    commits: [commit('feat: add a language setting')],
+    repoUrl: REPO,
+  });
+  const second = updateChangelog(first, {
+    version: '1.1.1',
+    previous: '1.1.0',
+    date: '2026-10-22',
+    commits: [commit('fix: keep the badge after a quota error')],
+    repoUrl: REPO,
+  });
   assert.match(
-    result,
-    /\n\[9\.0\.0\]: https:\/\/github\.com\/William-De71\/gladys-listenbrainz\/compare\/v8\.9\.9\.\.\.v9\.0\.0\n/,
+    second,
+    /\n\[1\.1\.1\]: .*v1\.1\.0\.\.\.v1\.1\.1\n\[1\.1\.0\]: .*v1\.0\.0\.\.\.v1\.1\.0\n$/,
   );
-  // Idempotent: a second run changes nothing.
-  assert.equal(changelog(result, [commit('feat: other')], '9.0.0', 'v8.9.9'), result);
-  // The next release keeps both links, newest first.
-  const next = changelog(result, [commit('fix: x')], '9.0.1', 'v9.0.0');
-  assert.match(next, /\[9\.0\.1\]: .*v9\.0\.0\.\.\.v9\.0\.1\n\[9\.0\.0\]: /);
-  assert.equal(next.match(/^# Changelog$/gm).length, 1);
+  await assertPrettierClean(second, changelogPath);
 });
 
-test('creates a changelog without inventing history', () => {
-  const result = changelog('', [commit('fix: x')], '0.1.1', null);
-  assert.ok(result.startsWith('# Changelog\n'));
-  assert.equal(result.match(/^## /gm).length, 1);
-  assert.match(result, /\[0\.1\.1\]: .*\/releases\/tag\/v0\.1\.1\n$/);
+test('the real CHANGELOG.md takes the next section and stays Prettier-clean', async () => {
+  const [text, pkg] = await Promise.all([
+    readFile(changelogPath, 'utf8'),
+    readFile(path('package.json'), 'utf8'),
+  ]);
+  const previous = JSON.parse(pkg).version;
+  const version = bumpVersion(previous, 'minor');
+  const updated = updateChangelog(text, {
+    version,
+    previous,
+    date: '2026-12-01',
+    commits: [commit('feat: add something users will read')],
+    repoUrl: REPO,
+  });
+  const headings = updated.match(/^## .*$/gm);
+  assert.equal(headings[0], `## [${version}] - 2026-12-01`, 'new section first');
+  assert.deepEqual(headings.slice(1), text.match(/^## .*$/gm), 'history kept');
+  await assertPrettierClean(updated, changelogPath);
 });
 
-test('merges a hand-written Unreleased section once, then drops it', () => {
+test('a hand-written [Unreleased] section is merged once, then removed', async () => {
   const text = [
     '# Changelog',
     '',
     '## [Unreleased]',
     '',
-    '### Added',
+    '### Fixed',
     '',
-    '- A note written by hand',
+    '- the widget picture loads again',
     '',
-    '### Deprecated',
+    '### Removed',
     '',
-    '- The old setting',
+    '- the old refresh setting',
     '',
-    '## [1.0.0] - 2026-10-10',
+    '## 1.0.0 (2026-10-10)',
     '',
-    '### Added',
-    '',
-    '- First release',
+    '- first version',
     '',
     `[Unreleased]: ${REPO}/compare/v1.0.0...HEAD`,
-    `[1.0.0]: ${REPO}/releases/tag/v1.0.0`,
     '',
   ].join('\n');
-  const result = changelog(text, [commit('feat: generated line')], '1.1.0');
-  assert.doesNotMatch(result, /Unreleased/);
-  const notes = releaseNotes(result, '1.1.0');
-  assert.match(notes, /### Added\n\n- A note written by hand\n- generated line/);
-  assert.match(notes, /### Deprecated\n\n- The old setting/);
-  assert.match(result, /## \[1\.0\.0\] - 2026-10-10\n\n### Added\n\n- First release/);
-  assert.match(result, /\[1\.1\.0\]: .*\n\[1\.0\.0\]: .*releases\/tag\/v1\.0\.0\n$/);
-});
-
-test('the generated changelog is Prettier-clean', async () => {
-  const result = changelog(
-    '',
-    [
-      commit('feat(widgets): German and Spanish (#4)'),
-      commit('fix: keep the cover'),
-      commit('feat!: x', 'BREAKING CHANGE: recreate the devices'),
-    ],
-    '2.0.0',
-    'v1.1.0',
+  const release = {
+    version: '1.1.0',
+    previous: '1.0.0',
+    date: '2026-10-20',
+    commits: [commit('fix: retry the token refresh once'), commit('feat: add a language setting')],
+    repoUrl: REPO,
+  };
+  const once = updateChangelog(text, release);
+  assert.doesNotMatch(once, /Unreleased/);
+  const notes = releaseNotes(once, '1.1.0');
+  assert.match(notes, /^### Added\n\n- add a language setting/);
+  assert.match(
+    notes,
+    /### Removed\n\n- the old refresh setting\n\n### Fixed\n\n- the widget picture loads again\n- retry the token refresh once/,
   );
-  assert.equal(await formatted(result), result);
-  const second = changelog(result, [commit('perf: one call less')], '2.0.1', 'v2.0.0');
-  assert.equal(await formatted(second), second);
+  assert.equal(updateChangelog(once, release), once, 'merged once');
+  await assertPrettierClean(once, changelogPath);
 });
 
-test('the release notes are the section itself', () => {
-  const result = changelog(read('../CHANGELOG.md'), [commit('feat: x')], '9.0.0', 'v8.9.9');
-  const notes = releaseNotes(result, '9.0.0');
-  assert.match(notes, /^### Added\n\n- x \(/);
-  assert.doesNotMatch(notes, /^## /m, 'no other section');
-  assert.ok(!notes.includes(']: '), 'no link definition');
-  assert.match(releaseNotes(result, '0.1.0'), /^### Added\n\n- One device per followed/);
-  assert.equal(releaseNotes(result, '9.9.9'), '');
+test('a release with nothing to list still gets a line', () => {
+  const text = updateChangelog('# Changelog\n\n## 1.0.0 (2026-10-10)\n\n- first\n', {
+    version: '2.0.0',
+    previous: '1.0.0',
+    date: '2026-10-20',
+    commits: [commit('refactor!: new storage of the tokens')],
+    repoUrl: REPO,
+  });
+  assert.match(
+    releaseNotes(text, '2.0.0'),
+    /^### Breaking changes\n\n- new storage of the tokens$/,
+  );
 });
 
-test('bumps the manifest, package.json and the lockfile in place', () => {
-  const image = 'ghcr.io/william-de71/gladys-listenbrainz:9.0.0';
-  const manifest = read('../gladys-assistant-integration.json');
-  const bumped = bumpManifest(manifest, '9.0.0', image);
-  const before = manifest.split('\n');
-  const after = bumped.split('\n');
-  assert.equal(after.length, before.length, 'same layout');
-  assert.equal(after.filter((line, i) => line !== before[i]).length, 2, 'only two lines change');
-  assert.equal(JSON.parse(bumped).docker_image, image);
+// --- Pull request titles -----------------------------------------------------
 
-  const pkg = bumpPackage(read('../package.json'), '9.0.0');
-  assert.equal(JSON.parse(pkg).version, '9.0.0');
-  assert.equal(pkg.split('\n').length, read('../package.json').split('\n').length);
-
-  const lock = bumpLock(read('../package-lock.json'), '9.0.0');
-  const parsed = JSON.parse(lock);
-  assert.equal(parsed.version, '9.0.0');
-  assert.equal(parsed.packages[''].version, '9.0.0');
-  // A dependency's version is never touched.
-  const deps = (text) =>
-    Object.entries(JSON.parse(text).packages)
-      .filter(([key]) => key !== '')
-      .map(([key, value]) => `${key}@${value.version}`);
-  assert.deepEqual(deps(lock), deps(read('../package-lock.json')));
+test('pull request titles must read as a changelog line', () => {
+  assert.deepEqual(titleProblems('feat(widgets): add a dashboard widget for the RF Bridge'), []);
+  assert.deepEqual(titleProblems('fix!: drop the e-mail login of the free App IDs'), []);
+  assert.ok(titleProblems('Add a widget').length > 0, 'not conventional');
+  assert.ok(titleProblems('feat: wip').length > 0, 'too short and meaningless');
+  assert.ok(titleProblems('feat: ajouter un widget énergie').length > 0, 'not English');
+  assert.ok(titleProblems('feat: Add the energy widget').length > 0, 'capitalized');
+  assert.ok(titleProblems('feature: add the energy widget').length > 0, 'unknown type');
 });
 
-test('manifest, package.json and image tag agree', () => {
-  const manifest = JSON.parse(read('../gladys-assistant-integration.json'));
-  const pkg = JSON.parse(read('../package.json'));
-  const lock = JSON.parse(read('../package-lock.json'));
-  assert.equal(manifest.version, pkg.version);
-  assert.equal(lock.version, pkg.version);
-  assert.ok(manifest.docker_image.endsWith(`:${pkg.version}`));
+test('the starter 0.1.0 section is dated at the first release, never regenerated', async () => {
+  // The project's own file has moved on since 0.1.0 was released: the starter
+  // is rebuilt from its header and its 0.1.0 section, as it was before.
+  const file = await readFile(changelogPath, 'utf8');
+  const head = file.slice(0, file.indexOf('\n## [') + 1);
+  const text = `${head}## [0.1.0] - unreleased\n\n${releaseNotes(file, '0.1.0')}\n`;
+  assert.match(text, /^## \[0\.1\.0\] - unreleased$/m, 'the starter section of the project');
+  const release = {
+    version: '0.1.0',
+    previous: null,
+    date: '2026-10-14',
+    commits: [commit('feat: add ListenBrainz integration'), commit('fix: something else entirely')],
+    repoUrl: REPO,
+  };
+  const dated = updateChangelog(text, release);
+  assert.match(dated, /^## \[0\.1\.0\] - 2026-10-14$/m);
+  assert.doesNotMatch(dated, /unreleased/);
+  assert.equal(
+    releaseNotes(dated, '0.1.0'),
+    releaseNotes(text, '0.1.0'),
+    'the hand-written features are kept, nothing generated',
+  );
+  assert.ok(dated.endsWith(`[0.1.0]: ${REPO}/releases/tag/v0.1.0\n`));
+  assert.equal(updateChangelog(dated, release), dated, 'idempotent');
+  await assertPrettierClean(dated, changelogPath);
 });
