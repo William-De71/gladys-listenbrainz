@@ -1,0 +1,1445 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "ListenBrainz",
+  "description": {
+    "en": "What you listen to on ListenBrainz: listens, music scenes and widgets.",
+    "fr": "Vos écoutes ListenBrainz : titres écoutés, scènes musicales et widgets.",
+    "de": "Was du auf ListenBrainz hörst: Wiedergaben, Musikszenen und Widgets.",
+    "es": "Lo que escuchas en ListenBrainz: escuchas, escenas musicales y widgets."
+  },
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/william-de71/gladys-listenbrainz:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "categories": ["multimedia"],
+  "keywords": [
+    "MetaBrainz",
+    "MusicBrainz",
+    "scrobble",
+    "musique",
+    "music",
+    "en écoute",
+    "now playing",
+    "Last.fm",
+    "open source"
+  ],
+  "cover_image": "https://raw.githubusercontent.com/William-De71/gladys-listenbrainz/main/cover.jpg",
+  "transports": ["cloud"],
+  "music": {},
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "ListenBrainz profiles",
+        "fr": "Profils ListenBrainz",
+        "de": "ListenBrainz-Profile",
+        "es": "Perfiles de ListenBrainz"
+      },
+      "description": {
+        "en": "ListenBrainz is the free and open source listening history of MetaBrainz (the MusicBrainz foundation). Your players send it what you listen to (Navidrome, Jellyfin, Plex, Pano Scrobbler, Web Scrobbler, Spotify through the ListenBrainz connector…). Profiles are public: reading them needs no key and no account.",
+        "fr": "ListenBrainz est l’historique d’écoute libre et gratuit de MetaBrainz (la fondation de MusicBrainz). Vos lecteurs lui envoient ce que vous écoutez (Navidrome, Jellyfin, Plex, Pano Scrobbler, Web Scrobbler, Spotify via le connecteur ListenBrainz…). Les profils sont publics : les lire ne demande ni clé ni compte.",
+        "de": "ListenBrainz ist der freie und quelloffene Hörverlauf von MetaBrainz (der MusicBrainz-Stiftung). Deine Player senden ihm, was du hörst (Navidrome, Jellyfin, Plex, Pano Scrobbler, Web Scrobbler, Spotify über den ListenBrainz-Connector…). Profile sind öffentlich: Zum Lesen braucht es weder Schlüssel noch Konto.",
+        "es": "ListenBrainz es el historial de escucha libre y gratuito de MetaBrainz (la fundación de MusicBrainz). Tus reproductores le envían lo que escuchas (Navidrome, Jellyfin, Plex, Pano Scrobbler, Web Scrobbler, Spotify mediante el conector de ListenBrainz…). Los perfiles son públicos: leerlos no requiere clave ni cuenta."
+      },
+      "links": [
+        {
+          "url": "https://listenbrainz.org/",
+          "label": {
+            "en": "ListenBrainz",
+            "fr": "ListenBrainz",
+            "de": "ListenBrainz",
+            "es": "ListenBrainz"
+          }
+        },
+        {
+          "url": "https://listenbrainz.org/add-data/",
+          "label": {
+            "en": "Send your listens to ListenBrainz",
+            "fr": "Envoyer vos écoutes à ListenBrainz",
+            "de": "Deine Wiedergaben an ListenBrainz senden",
+            "es": "Enviar tus escuchas a ListenBrainz"
+          }
+        },
+        {
+          "url": "https://listenbrainz.org/import-data/",
+          "label": {
+            "en": "Import your Last.fm history",
+            "fr": "Importer votre historique Last.fm",
+            "de": "Deinen Last.fm-Verlauf importieren",
+            "es": "Importar tu historial de Last.fm"
+          }
+        }
+      ]
+    },
+    {
+      "key": "usernames",
+      "type": "string",
+      "label": {
+        "en": "Profiles to follow",
+        "fr": "Profils à suivre",
+        "de": "Abonnierte Profile",
+        "es": "Perfiles a seguir"
+      },
+      "description": {
+        "en": "ListenBrainz usernames (the MusicBrainz account names), separated by commas (10 at most). Each one becomes a device on the Discovery screen.",
+        "fr": "Noms d’utilisateur ListenBrainz (ceux des comptes MusicBrainz), séparés par des virgules (10 au maximum). Chacun devient un appareil dans l’écran de découverte.",
+        "de": "ListenBrainz-Benutzernamen (die Namen der MusicBrainz-Konten), durch Kommas getrennt (höchstens 10). Jeder wird zu einem Gerät im Reiter Entdecken.",
+        "es": "Nombres de usuario de ListenBrainz (los de las cuentas de MusicBrainz), separados por comas (10 como máximo). Cada uno se convierte en un dispositivo en la pestaña Descubrir."
+      },
+      "placeholder": {
+        "en": "rob, my_friend",
+        "fr": "rob, mon_ami",
+        "de": "rob, mein_freund",
+        "es": "rob, mi_amigo"
+      },
+      "required": true
+    },
+    {
+      "key": "poll_interval",
+      "type": "number",
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de lecture (s)",
+        "de": "Abfrageintervall (s)",
+        "es": "Intervalo de lectura (s)"
+      },
+      "description": {
+        "en": "How often the profiles are read, between 15 and 300 seconds. ListenBrainz has no push: this is the delay of the scenes.",
+        "fr": "Fréquence de lecture des profils, entre 15 et 300 secondes. ListenBrainz ne pousse rien : c’est le délai de réaction des scènes.",
+        "de": "Wie oft die Profile gelesen werden, zwischen 15 und 300 Sekunden. ListenBrainz sendet nichts von sich aus: Das ist die Reaktionszeit der Szenen.",
+        "es": "Cada cuánto se leen los perfiles, entre 15 y 300 segundos. ListenBrainz no envía nada por sí mismo: es el retardo de las escenas."
+      },
+      "min": 15,
+      "max": 300,
+      "default": 30,
+      "required": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
+      "description": {
+        "en": "Device names, scene summaries and outputs. Automatic: the language of your dashboard, once a ListenBrainz widget has been displayed.",
+        "fr": "Noms des appareils, résumés et sorties des scènes. Automatique : la langue de votre tableau de bord, dès qu’un widget ListenBrainz a été affiché.",
+        "de": "Gerätenamen, Zusammenfassungen und Ausgaben der Szenen. Automatisch: die Sprache deines Dashboards, sobald ein ListenBrainz-Widget angezeigt wurde.",
+        "es": "Nombres de los dispositivos, resúmenes y salidas de las escenas. Automático: el idioma de tu panel, en cuanto se haya mostrado un widget de ListenBrainz."
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Automatic",
+            "fr": "Automatique",
+            "de": "Automatisch",
+            "es": "Automático"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "English",
+            "de": "English",
+            "es": "English"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "Français",
+            "fr": "Français",
+            "de": "Français",
+            "es": "Français"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "Deutsch",
+            "fr": "Deutsch",
+            "de": "Deutsch",
+            "es": "Deutsch"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Español",
+            "fr": "Español",
+            "de": "Español",
+            "es": "Español"
+          }
+        }
+      ],
+      "default": "auto",
+      "required": false
+    },
+    {
+      "key": "token_intro",
+      "type": "section",
+      "label": {
+        "en": "Love tracks (optional)",
+        "fr": "Aimer des titres (optionnel)",
+        "de": "Titel lieben (optional)",
+        "es": "Marcar favoritas (opcional)"
+      },
+      "description": {
+        "en": "Only needed to love or unlove tracks from Gladys (widget button, scene actions), for your own profile. Copy the user token shown in your ListenBrainz settings. It gives write access to your ListenBrainz account: keep it private.",
+        "fr": "Nécessaire uniquement pour aimer ou ne plus aimer des titres depuis Gladys (bouton du widget, actions de scène), sur votre propre profil. Copiez le jeton utilisateur affiché dans vos réglages ListenBrainz. Il donne un accès en écriture à votre compte ListenBrainz : gardez-le privé.",
+        "de": "Nur nötig, um Titel aus Gladys heraus zu lieben oder nicht mehr zu lieben (Widget-Schaltfläche, Szenenaktionen), für dein eigenes Profil. Kopiere das Benutzertoken aus deinen ListenBrainz-Einstellungen. Es erlaubt Schreibzugriff auf dein ListenBrainz-Konto: Halte es geheim.",
+        "es": "Solo necesario para marcar o desmarcar canciones como favoritas desde Gladys (botón del widget, acciones de escena), en tu propio perfil. Copia el token de usuario que aparece en tus ajustes de ListenBrainz. Da acceso de escritura a tu cuenta de ListenBrainz: mantenlo en privado."
+      },
+      "links": [
+        {
+          "url": "https://listenbrainz.org/settings/",
+          "label": {
+            "en": "My ListenBrainz settings",
+            "fr": "Mes réglages ListenBrainz",
+            "de": "Meine ListenBrainz-Einstellungen",
+            "es": "Mis ajustes de ListenBrainz"
+          }
+        }
+      ]
+    },
+    {
+      "key": "user_token",
+      "type": "secret",
+      "label": {
+        "en": "User token",
+        "fr": "Jeton utilisateur",
+        "de": "Benutzertoken",
+        "es": "Token de usuario"
+      },
+      "description": {
+        "en": "36 characters, like 0a1b2c3d-…",
+        "fr": "36 caractères, comme 0a1b2c3d-…",
+        "de": "36 Zeichen, wie 0a1b2c3d-…",
+        "es": "36 caracteres, como 0a1b2c3d-…"
+      },
+      "required": false
+    }
+  ],
+  "actions": [
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads every followed profile and checks the user token.",
+        "fr": "Lit chaque profil suivi et vérifie le jeton utilisateur.",
+        "de": "Liest jedes abonnierte Profil und prüft das Benutzertoken.",
+        "es": "Lee cada perfil seguido y comprueba el token de usuario."
+      },
+      "timeout_seconds": 60
+    }
+  ],
+  "scene_triggers": [
+    {
+      "key": "track_started",
+      "label": {
+        "en": "ListenBrainz: new track",
+        "fr": "ListenBrainz : nouveau titre",
+        "de": "ListenBrainz: neuer Titel",
+        "es": "ListenBrainz: nueva canción"
+      },
+      "description": {
+        "en": "A profile starts playing a track. Checked every 30 seconds by default.",
+        "fr": "Un profil commence à écouter un titre. Vérifié toutes les 30 secondes par défaut.",
+        "de": "Ein Profil beginnt, einen Titel zu hören. Standardmäßig alle 30 Sekunden geprüft.",
+        "es": "Un perfil empieza a reproducir una canción. Se comprueba cada 30 segundos por defecto."
+      },
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "One of the ListenBrainz devices. Leave empty for any profile.",
+            "fr": "Un des appareils ListenBrainz. Laissez vide pour tous les profils.",
+            "de": "Eines der ListenBrainz-Geräte. Leer lassen für jedes Profil.",
+            "es": "Uno de los dispositivos de ListenBrainz. Déjalo vacío para cualquier perfil."
+          },
+          "required": false
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          },
+          "description": {
+            "en": "Exactly as ListenBrainz spells it (case-sensitive). Leave empty for any artist.",
+            "fr": "Exactement comme ListenBrainz l’écrit (majuscules comprises). Laissez vide pour tous les artistes.",
+            "de": "Genau so, wie ListenBrainz ihn schreibt (Groß-/Kleinschreibung beachten). Leer lassen für jeden Künstler.",
+            "es": "Exactamente como lo escribe ListenBrainz (distingue mayúsculas). Déjalo vacío para cualquier artista."
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        },
+        {
+          "key": "album",
+          "type": "string",
+          "label": {
+            "en": "Album",
+            "fr": "Album",
+            "de": "Album",
+            "es": "Álbum"
+          }
+        },
+        {
+          "key": "loved",
+          "type": "boolean",
+          "label": {
+            "en": "Loved",
+            "fr": "Coup de cœur",
+            "de": "Lieblingstitel",
+            "es": "Favorita"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "MusicBrainz link",
+            "fr": "Lien MusicBrainz",
+            "de": "MusicBrainz-Link",
+            "es": "Enlace de MusicBrainz"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    },
+    {
+      "key": "listening_started",
+      "label": {
+        "en": "ListenBrainz: listening started",
+        "fr": "ListenBrainz : début d’écoute",
+        "de": "ListenBrainz: Wiedergabe gestartet",
+        "es": "ListenBrainz: inicio de escucha"
+      },
+      "description": {
+        "en": "A profile starts listening after a pause.",
+        "fr": "Un profil se met à écouter après une pause.",
+        "de": "Ein Profil beginnt nach einer Pause wieder zu hören.",
+        "es": "Un perfil empieza a escuchar tras una pausa."
+      },
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "One of the ListenBrainz devices. Leave empty for any profile.",
+            "fr": "Un des appareils ListenBrainz. Laissez vide pour tous les profils.",
+            "de": "Eines der ListenBrainz-Geräte. Leer lassen für jedes Profil.",
+            "es": "Uno de los dispositivos de ListenBrainz. Déjalo vacío para cualquier perfil."
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    },
+    {
+      "key": "listening_stopped",
+      "label": {
+        "en": "ListenBrainz: listening stopped",
+        "fr": "ListenBrainz : fin d’écoute",
+        "de": "ListenBrainz: Wiedergabe beendet",
+        "es": "ListenBrainz: fin de escucha"
+      },
+      "description": {
+        "en": "Nothing has been playing for two checks in a row.",
+        "fr": "Plus rien n’est joué depuis deux vérifications de suite.",
+        "de": "Seit zwei Prüfungen in Folge läuft nichts mehr.",
+        "es": "No suena nada desde hace dos comprobaciones seguidas."
+      },
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "One of the ListenBrainz devices. Leave empty for any profile.",
+            "fr": "Un des appareils ListenBrainz. Laissez vide pour tous les profils.",
+            "de": "Eines der ListenBrainz-Geräte. Leer lassen für jedes Profil.",
+            "es": "Uno de los dispositivos de ListenBrainz. Déjalo vacío para cualquier perfil."
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Last artist",
+            "fr": "Dernier artiste",
+            "de": "Letzter Künstler",
+            "es": "Último artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Last track",
+            "fr": "Dernier titre",
+            "de": "Letzter Titel",
+            "es": "Última canción"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Session length (min)",
+            "fr": "Durée de la session (min)",
+            "de": "Dauer der Sitzung (Min.)",
+            "es": "Duración de la sesión (min)"
+          }
+        },
+        {
+          "key": "tracks_played",
+          "type": "number",
+          "label": {
+            "en": "Tracks played",
+            "fr": "Titres joués",
+            "de": "Gespielte Titel",
+            "es": "Canciones reproducidas"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    },
+    {
+      "key": "track_loved",
+      "label": {
+        "en": "ListenBrainz: track loved",
+        "fr": "ListenBrainz : titre aimé",
+        "de": "ListenBrainz: Titel geliebt",
+        "es": "ListenBrainz: canción favorita"
+      },
+      "description": {
+        "en": "A profile loves a track, on ListenBrainz or in a connected player.",
+        "fr": "Un profil aime un titre, sur ListenBrainz ou dans un lecteur connecté.",
+        "de": "Ein Profil liebt einen Titel, auf ListenBrainz oder in einem verbundenen Player.",
+        "es": "Un perfil marca una canción como favorita, en ListenBrainz o en un reproductor conectado."
+      },
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "One of the ListenBrainz devices. Leave empty for any profile.",
+            "fr": "Un des appareils ListenBrainz. Laissez vide pour tous les profils.",
+            "de": "Eines der ListenBrainz-Geräte. Leer lassen für jedes Profil.",
+            "es": "Uno de los dispositivos de ListenBrainz. Déjalo vacío para cualquier perfil."
+          },
+          "required": false
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          },
+          "description": {
+            "en": "Exactly as ListenBrainz spells it (case-sensitive). Leave empty for any artist.",
+            "fr": "Exactement comme ListenBrainz l’écrit (majuscules comprises). Laissez vide pour tous les artistes.",
+            "de": "Genau so, wie ListenBrainz ihn schreibt (Groß-/Kleinschreibung beachten). Leer lassen für jeden Künstler.",
+            "es": "Exactamente como lo escribe ListenBrainz (distingue mayúsculas). Déjalo vacío para cualquier artista."
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "MusicBrainz link",
+            "fr": "Lien MusicBrainz",
+            "de": "MusicBrainz-Link",
+            "es": "Enlace de MusicBrainz"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "get_now_playing",
+      "label": {
+        "en": "ListenBrainz: what is playing",
+        "fr": "ListenBrainz : titre en cours",
+        "de": "ListenBrainz: was gerade läuft",
+        "es": "ListenBrainz: qué está sonando"
+      },
+      "description": {
+        "en": "The track a profile is listening to, or the last one played.",
+        "fr": "Le titre qu’un profil écoute, ou le dernier écouté.",
+        "de": "Der Titel, den ein Profil gerade hört, oder der zuletzt gehörte.",
+        "es": "La canción que escucha un perfil, o la última reproducida."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "Leave empty for the first followed profile.",
+            "fr": "Laissez vide pour le premier profil suivi.",
+            "de": "Leer lassen für das erste abonnierte Profil.",
+            "es": "Déjalo vacío para el primer perfil seguido."
+          },
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "playing",
+          "type": "boolean",
+          "label": {
+            "en": "Listening now",
+            "fr": "En écoute",
+            "de": "Hört gerade",
+            "es": "Escuchando ahora"
+          }
+        },
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        },
+        {
+          "key": "album",
+          "type": "string",
+          "label": {
+            "en": "Album",
+            "fr": "Album",
+            "de": "Album",
+            "es": "Álbum"
+          }
+        },
+        {
+          "key": "loved",
+          "type": "boolean",
+          "label": {
+            "en": "Loved",
+            "fr": "Coup de cœur",
+            "de": "Lieblingstitel",
+            "es": "Favorita"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "MusicBrainz link",
+            "fr": "Lien MusicBrainz",
+            "de": "MusicBrainz-Link",
+            "es": "Enlace de MusicBrainz"
+          }
+        },
+        {
+          "key": "played_at",
+          "type": "string",
+          "label": {
+            "en": "Played at (empty while playing)",
+            "fr": "Écouté le (vide pendant l’écoute)",
+            "de": "Gehört am (leer während der Wiedergabe)",
+            "es": "Escuchada el (vacío durante la reproducción)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_stats",
+      "label": {
+        "en": "ListenBrainz: listening statistics",
+        "fr": "ListenBrainz : statistiques d’écoute",
+        "de": "ListenBrainz: Hörstatistiken",
+        "es": "ListenBrainz: estadísticas de escucha"
+      },
+      "description": {
+        "en": "Listens of the day and in total, top artist, album and track.",
+        "fr": "Écoutes du jour et au total, artiste, album et titre préférés.",
+        "de": "Wiedergaben des Tages und insgesamt, Top-Künstler, -Album und -Titel.",
+        "es": "Escuchas del día y en total, artista, álbum y canción favoritos."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "Leave empty for the first followed profile.",
+            "fr": "Laissez vide pour le premier profil suivi.",
+            "de": "Leer lassen für das erste abonnierte Profil.",
+            "es": "Déjalo vacío para el primer perfil seguido."
+          },
+          "required": false
+        },
+        {
+          "key": "period",
+          "type": "select",
+          "label": {
+            "en": "Period of the tops",
+            "fr": "Période des tops",
+            "de": "Zeitraum der Tops",
+            "es": "Periodo de los tops"
+          },
+          "options": [
+            {
+              "value": "this_week",
+              "label": {
+                "en": "This week",
+                "fr": "Cette semaine",
+                "de": "Diese Woche",
+                "es": "Esta semana"
+              }
+            },
+            {
+              "value": "week",
+              "label": {
+                "en": "Last week",
+                "fr": "Semaine dernière",
+                "de": "Letzte Woche",
+                "es": "Semana pasada"
+              }
+            },
+            {
+              "value": "this_month",
+              "label": {
+                "en": "This month",
+                "fr": "Ce mois-ci",
+                "de": "Diesen Monat",
+                "es": "Este mes"
+              }
+            },
+            {
+              "value": "month",
+              "label": {
+                "en": "Last month",
+                "fr": "Mois dernier",
+                "de": "Letzter Monat",
+                "es": "Mes pasado"
+              }
+            },
+            {
+              "value": "quarter",
+              "label": {
+                "en": "Last quarter",
+                "fr": "Trimestre dernier",
+                "de": "Letztes Quartal",
+                "es": "Trimestre pasado"
+              }
+            },
+            {
+              "value": "half_yearly",
+              "label": {
+                "en": "Last half-year",
+                "fr": "Semestre dernier",
+                "de": "Letztes Halbjahr",
+                "es": "Semestre pasado"
+              }
+            },
+            {
+              "value": "this_year",
+              "label": {
+                "en": "This year",
+                "fr": "Cette année",
+                "de": "Dieses Jahr",
+                "es": "Este año"
+              }
+            },
+            {
+              "value": "year",
+              "label": {
+                "en": "Last year",
+                "fr": "Année dernière",
+                "de": "Letztes Jahr",
+                "es": "Año pasado"
+              }
+            },
+            {
+              "value": "all_time",
+              "label": {
+                "en": "All time",
+                "fr": "Depuis toujours",
+                "de": "Gesamte Zeit",
+                "es": "Desde siempre"
+              }
+            }
+          ],
+          "default": "this_week",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "user_name",
+          "type": "string",
+          "label": {
+            "en": "Username",
+            "fr": "Nom d’utilisateur",
+            "de": "Benutzername",
+            "es": "Nombre de usuario"
+          }
+        },
+        {
+          "key": "listens_today",
+          "type": "number",
+          "label": {
+            "en": "Listens today",
+            "fr": "Écoutes du jour",
+            "de": "Wiedergaben heute",
+            "es": "Escuchas de hoy"
+          }
+        },
+        {
+          "key": "listens_total",
+          "type": "number",
+          "label": {
+            "en": "Total listens",
+            "fr": "Écoutes au total",
+            "de": "Wiedergaben insgesamt",
+            "es": "Escuchas en total"
+          }
+        },
+        {
+          "key": "top_artist",
+          "type": "string",
+          "label": {
+            "en": "Top artist",
+            "fr": "Artiste préféré",
+            "de": "Top-Künstler",
+            "es": "Artista favorito"
+          }
+        },
+        {
+          "key": "top_artist_plays",
+          "type": "number",
+          "label": {
+            "en": "Top artist: plays",
+            "fr": "Artiste préféré : écoutes",
+            "de": "Top-Künstler: Wiedergaben",
+            "es": "Artista favorito: escuchas"
+          }
+        },
+        {
+          "key": "top_album",
+          "type": "string",
+          "label": {
+            "en": "Top album",
+            "fr": "Album préféré",
+            "de": "Top-Album",
+            "es": "Álbum favorito"
+          }
+        },
+        {
+          "key": "top_track",
+          "type": "string",
+          "label": {
+            "en": "Top track",
+            "fr": "Titre préféré",
+            "de": "Top-Titel",
+            "es": "Canción favorita"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          },
+          "description": {
+            "en": "A sentence ready to put in a message.",
+            "fr": "Une phrase prête à mettre dans un message.",
+            "de": "Ein fertiger Satz für eine Nachricht.",
+            "es": "Una frase lista para poner en un mensaje."
+          }
+        }
+      ]
+    },
+    {
+      "key": "love_track",
+      "label": {
+        "en": "ListenBrainz: love a track",
+        "fr": "ListenBrainz : aimer un titre",
+        "de": "ListenBrainz: Titel lieben",
+        "es": "ListenBrainz: marcar como favorita"
+      },
+      "description": {
+        "en": "Adds a track to the loved tracks of the account of the user token.",
+        "fr": "Ajoute un titre aux coups de cœur du compte du jeton utilisateur.",
+        "de": "Fügt einen Titel zu den Lieblingstiteln des Kontos des Benutzertokens hinzu.",
+        "es": "Añade una canción a las favoritas de la cuenta del token de usuario."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          },
+          "description": {
+            "en": "Leave artist and track empty for the track playing now (or the last one played) on the account of the user token. Scene variables accepted.",
+            "fr": "Laissez artiste et titre vides pour le titre en cours (ou le dernier écouté) du compte du jeton utilisateur. Variables de scène acceptées.",
+            "de": "Künstler und Titel leer lassen für den gerade laufenden (oder zuletzt gehörten) Titel des Kontos des Benutzertokens. Szenenvariablen sind erlaubt.",
+            "es": "Deja artista y canción vacíos para la canción que suena ahora (o la última reproducida) en la cuenta del token de usuario. Se aceptan variables de escena."
+          },
+          "required": false
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          },
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        }
+      ]
+    },
+    {
+      "key": "unlove_track",
+      "label": {
+        "en": "ListenBrainz: unlove a track",
+        "fr": "ListenBrainz : ne plus aimer un titre",
+        "de": "ListenBrainz: Titel nicht mehr lieben",
+        "es": "ListenBrainz: quitar de favoritas"
+      },
+      "description": {
+        "en": "Removes a track from the loved tracks of the account of the user token.",
+        "fr": "Retire un titre des coups de cœur du compte du jeton utilisateur.",
+        "de": "Entfernt einen Titel aus den Lieblingstiteln des Kontos des Benutzertokens.",
+        "es": "Quita una canción de las favoritas de la cuenta del token de usuario."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          },
+          "description": {
+            "en": "Leave artist and track empty for the track playing now (or the last one played) on the account of the user token. Scene variables accepted.",
+            "fr": "Laissez artiste et titre vides pour le titre en cours (ou le dernier écouté) du compte du jeton utilisateur. Variables de scène acceptées.",
+            "de": "Künstler und Titel leer lassen für den gerade laufenden (oder zuletzt gehörten) Titel des Kontos des Benutzertokens. Szenenvariablen sind erlaubt.",
+            "es": "Deja artista y canción vacíos para la canción que suena ahora (o la última reproducida) en la cuenta del token de usuario. Se aceptan variables de escena."
+          },
+          "required": false
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          },
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "artist",
+          "type": "string",
+          "label": {
+            "en": "Artist",
+            "fr": "Artiste",
+            "de": "Künstler",
+            "es": "Artista"
+          }
+        },
+        {
+          "key": "track",
+          "type": "string",
+          "label": {
+            "en": "Track",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Canción"
+          }
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "now_playing",
+      "label": {
+        "en": "ListenBrainz now playing",
+        "fr": "ListenBrainz en écoute",
+        "de": "ListenBrainz läuft gerade",
+        "es": "ListenBrainz sonando ahora"
+      },
+      "description": {
+        "en": "The track playing now with its cover, listen counters and a Love button.",
+        "fr": "Le titre en cours avec sa pochette, les compteurs et un bouton J’aime.",
+        "de": "Der laufende Titel mit Cover, Wiedergabezählern und einer Lieben-Schaltfläche.",
+        "es": "La canción que suena con su portada, los contadores de escuchas y un botón de favorita."
+      },
+      "icon": "music",
+      "settings": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "Leave empty for the first followed profile.",
+            "fr": "Laissez vide pour le premier profil suivi.",
+            "de": "Leer lassen für das erste abonnierte Profil.",
+            "es": "Déjalo vacío para el primer perfil seguido."
+          },
+          "required": false
+        }
+      ]
+    },
+    {
+      "key": "recent_tracks",
+      "label": {
+        "en": "ListenBrainz recent tracks",
+        "fr": "ListenBrainz écoutes récentes",
+        "de": "ListenBrainz zuletzt gehört",
+        "es": "ListenBrainz últimas escuchas"
+      },
+      "description": {
+        "en": "The latest listens with their covers.",
+        "fr": "Les dernières écoutes avec leurs pochettes.",
+        "de": "Die neuesten Wiedergaben mit ihren Covern.",
+        "es": "Las últimas escuchas con sus portadas."
+      },
+      "icon": "list",
+      "settings": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "Leave empty for the first followed profile.",
+            "fr": "Laissez vide pour le premier profil suivi.",
+            "de": "Leer lassen für das erste abonnierte Profil.",
+            "es": "Déjalo vacío para el primer perfil seguido."
+          },
+          "required": false
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Tracks shown",
+            "fr": "Titres affichés",
+            "de": "Angezeigte Titel",
+            "es": "Canciones mostradas"
+          },
+          "min": 1,
+          "max": 8,
+          "default": 5,
+          "required": false
+        }
+      ]
+    },
+    {
+      "key": "top_charts",
+      "label": {
+        "en": "ListenBrainz top charts",
+        "fr": "ListenBrainz tops",
+        "de": "ListenBrainz Top-Listen",
+        "es": "ListenBrainz tops"
+      },
+      "description": {
+        "en": "Top artists, albums or tracks over a period.",
+        "fr": "Top artistes, albums ou titres sur une période.",
+        "de": "Top-Künstler, -Alben oder -Titel über einen Zeitraum.",
+        "es": "Top de artistas, álbumes o canciones en un periodo."
+      },
+      "icon": "award",
+      "settings": [
+        {
+          "key": "user",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile",
+            "fr": "Profil",
+            "de": "Profil",
+            "es": "Perfil"
+          },
+          "description": {
+            "en": "Leave empty for the first followed profile.",
+            "fr": "Laissez vide pour le premier profil suivi.",
+            "de": "Leer lassen für das erste abonnierte Profil.",
+            "es": "Déjalo vacío para el primer perfil seguido."
+          },
+          "required": false
+        },
+        {
+          "key": "kind",
+          "type": "select",
+          "label": {
+            "en": "Chart",
+            "fr": "Classement",
+            "de": "Liste",
+            "es": "Clasificación"
+          },
+          "options": [
+            {
+              "value": "artists",
+              "label": {
+                "en": "Artists",
+                "fr": "Artistes",
+                "de": "Künstler",
+                "es": "Artistas"
+              }
+            },
+            {
+              "value": "albums",
+              "label": {
+                "en": "Albums (cover grid)",
+                "fr": "Albums (grille de pochettes)",
+                "de": "Alben (Cover-Raster)",
+                "es": "Álbumes (cuadrícula de portadas)"
+              }
+            },
+            {
+              "value": "tracks",
+              "label": {
+                "en": "Tracks",
+                "fr": "Titres",
+                "de": "Titel",
+                "es": "Canciones"
+              }
+            }
+          ],
+          "default": "artists",
+          "required": false
+        },
+        {
+          "key": "period",
+          "type": "select",
+          "label": {
+            "en": "Period",
+            "fr": "Période",
+            "de": "Zeitraum",
+            "es": "Periodo"
+          },
+          "options": [
+            {
+              "value": "this_week",
+              "label": {
+                "en": "This week",
+                "fr": "Cette semaine",
+                "de": "Diese Woche",
+                "es": "Esta semana"
+              }
+            },
+            {
+              "value": "week",
+              "label": {
+                "en": "Last week",
+                "fr": "Semaine dernière",
+                "de": "Letzte Woche",
+                "es": "Semana pasada"
+              }
+            },
+            {
+              "value": "this_month",
+              "label": {
+                "en": "This month",
+                "fr": "Ce mois-ci",
+                "de": "Diesen Monat",
+                "es": "Este mes"
+              }
+            },
+            {
+              "value": "month",
+              "label": {
+                "en": "Last month",
+                "fr": "Mois dernier",
+                "de": "Letzter Monat",
+                "es": "Mes pasado"
+              }
+            },
+            {
+              "value": "quarter",
+              "label": {
+                "en": "Last quarter",
+                "fr": "Trimestre dernier",
+                "de": "Letztes Quartal",
+                "es": "Trimestre pasado"
+              }
+            },
+            {
+              "value": "half_yearly",
+              "label": {
+                "en": "Last half-year",
+                "fr": "Semestre dernier",
+                "de": "Letztes Halbjahr",
+                "es": "Semestre pasado"
+              }
+            },
+            {
+              "value": "this_year",
+              "label": {
+                "en": "This year",
+                "fr": "Cette année",
+                "de": "Dieses Jahr",
+                "es": "Este año"
+              }
+            },
+            {
+              "value": "year",
+              "label": {
+                "en": "Last year",
+                "fr": "Année dernière",
+                "de": "Letztes Jahr",
+                "es": "Año pasado"
+              }
+            },
+            {
+              "value": "all_time",
+              "label": {
+                "en": "All time",
+                "fr": "Depuis toujours",
+                "de": "Gesamte Zeit",
+                "es": "Desde siempre"
+              }
+            }
+          ],
+          "default": "this_week",
+          "required": false
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Entries shown",
+            "fr": "Entrées affichées",
+            "de": "Angezeigte Einträge",
+            "es": "Entradas mostradas"
+          },
+          "description": {
+            "en": "Up to 12 for albums, 8 otherwise.",
+            "fr": "Jusqu’à 12 pour les albums, 8 sinon.",
+            "de": "Bis zu 12 bei Alben, sonst 8.",
+            "es": "Hasta 12 para álbumes, 8 en los demás casos."
+          },
+          "min": 1,
+          "max": 12,
+          "default": 6,
+          "required": false
+        }
+      ]
+    }
+  ]
+}
