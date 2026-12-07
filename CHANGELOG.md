@@ -5,7 +5,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/). This file is generated at
 each release from the Conventional Commits: do not edit it by hand.
 
-## [0.1.1] - unreleased
+## [0.1.1] - 2026-12-07
 
 ### Added
 
@@ -15,3 +15,5 @@ each release from the Conventional Commits: do not edit it by hand.
 - Dashboard widgets: now playing with the cover and a Love button, the recent tracks, and the top artists, albums (cover grid) or tracks over a period.
 - Cloud transport: the public ListenBrainz API, no key and no account to read a profile; the user token only to love tracks. Covers from the Cover Art Archive. Profiles read every 30 seconds by default, within the ListenBrainz rate limit.
 - English, French, German and Spanish everywhere: settings, devices, widgets, scenes and documentation.
+
+[0.1.1]: https://github.com/William-De71/gladys-listenbrainz/releases/tag/v0.1.1
